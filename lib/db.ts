@@ -10,13 +10,17 @@ export function sql() {
   return client;
 }
 
-// Creates the table the first time the app talks to its database.
+// Creates the table the first time the app talks to its database. A failed attempt is forgotten, so the next request
+// tries again instead of repeating the old error until the app restarts.
 export function ensureSchema() {
   ready ??= sql()`
     create table if not exists entries (
       id serial primary key,
       message text not null check (length(message) between 1 and 280),
       created_at timestamptz not null default now()
-    )`;
+    )`.catch((error) => {
+    ready = null;
+    throw error;
+  });
   return ready;
 }
